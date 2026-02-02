@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>高级查询 - 检察院内部办公平台</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <style>
+    .page-header {
+        background: white;
+        padding: 25px 30px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+    .page-header h1 {
+        color: #333;
+        font-size: 22px;
+        margin: 0 0 15px 0;
+    }
+    .search-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        align-items: flex-end;
+    }
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .form-group label {
+        font-size: 13px;
+        color: #666;
+    }
+    .form-group select,
+    .form-group input {
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        min-width: 150px;
+    }
+    .form-group select:focus,
+    .form-group input:focus {
+        outline: none;
+        border-color: #2c80ff;
+    }
+    .btn {
+        padding: 10px 25px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s;
+    }
+    .btn-primary {
+        background: #2c80ff;
+        color: white;
+    }
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    .period-buttons {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+    .period-btn {
+        padding: 6px 12px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        background: white;
+        cursor: pointer;
+        text-decoration: none;
+        color: #333;
+        font-size: 13px;
+        transition: all 0.2s;
+    }
+    .period-btn:hover { background: #f8f9fa; }
+    .period-btn.active { background: #2c80ff; color: white; border-color: #2c80ff; }
+    .table-container {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        margin-top: 20px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #f8f9fa; padding: 15px; text-align: left; font-weight: 600; border-bottom: 2px solid #e9ecef; }
+    td { padding: 15px; border-bottom: 1px solid #e9ecef; }
+    tr:hover { background: #f8f9fa; }
+    .empty-state { text-align: center; padding: 60px 20px; color: #888; }
+    .results-count { margin-top: 15px; color: #666; font-size: 14px; }
+    .back-link { color: #2c80ff; text-decoration: none; margin-right: 20px; }
+    .back-link:hover { text-decoration: underline; }
+    .content-preview {
+        max-width: 300px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .data-value { font-weight: bold; color: #28a745; }
+    </style>
+</head>
+<body>
+    <header class="main-header">
+        <div class="header-content">
+            <div class="logo">
+                <span class="logo-icon">🏛️</span>
+                <span class="logo-text">检察院内部办公平台</span>
+            </div>
+            <div class="user-info">
+                <span class="user-name">{{ session.real_name }}</span>
+                <span class="user-role">{{ user_role_name }}</span>
+                <span class="current-time" id="current-time">加载中...</span>
+            </div>
+        </div>
+    </header>
+    <nav class="main-nav">
+        <div class="nav-content">
+            <ul class="nav-list">
+                <li><a href="{{ url_for('work_log_list') }}" class="nav-link">📝 日志列表</a></li>
+                <li><a href="{{ url_for('work_logs_advanced') }}" class="nav-link active">🔍 高级查询</a></li>
+                <li><a href="{{ url_for('work_stats') }}" class="nav-link">📈 数据统计</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="main-content">
+        <div class="container">
+            <div class="page-header">
+                <h1>🔍 高级查询</h1>
+                <form class="search-form" method="get">
+                    {# 时间筛选 #}
+                    <div class="form-group">
+                        <label>时间范围</label>
+                        <div class="period-buttons">
+                            <a href="?period=day" class="period-btn {% if period == 'day' %}active{% endif %}">今天</a>
+                            <a href="?period=week" class="period-btn {% if period == 'week' %}active{% endif %}">本周</a>
+                            <a href="?period=month" class="period-btn {% if period == 'month' %}active{% endif %}">本月</a>
+                            <a href="?period=quarter" class="period-btn {% if period == 'quarter' %}active{% endif %}">本季度</a>
+                            <a href="?period=year" class="period-btn {% if period == 'year' %}active{% endif %}">本年</a>
+                        </div>
+                    </div>
+                    {# 业务类别筛选 #}
+                    <div class="form-group">
+                        <label>业务类别</label>
+                        <select name="category">
+                            <option value="">全部</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.category }}" {% if category_filter == cat.category %}selected{% endif %}>{{ cat.category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {# 填报人筛选 #}
+                    <div class="form-group">
+                        <label>填报人</label>
+                        <select name="user_id">
+                            <option value="">全部</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}" {% if user_filter == user.id|string %}selected{% endif %}>{{ user.real_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {# 部门筛选（仅部分角色显示）#}
+                    {% if session.role in [1, 2, 5] %}
+                    <div class="form-group">
+                        <label>部门</label>
+                        <select name="department">
+                            <option value="">全部</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}" {% if dept_filter == dept.id|string %}selected{% endif %}>{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary">🔍 查询</button>
+                    <a href="{{ url_for('work_logs_advanced') }}" class="btn btn-secondary">重置</a>
+                </form>
+                <div class="results-count">
+                    查询时间范围：{{ start_date }} 至 {{ end_date }} | 找到 <strong>{{ logs|length }}</strong> 条日志
+                </div>
+            </div>
+            <div class="table-container">
+                {% if logs %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>填报人</th>
+                            <th>部门</th>
+                            <th>类型</th>
+                            <th>业务类别</th>
+                            <th>工作内容</th>
+                            <th>数据值</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td>{{ log.log_date }}</td>
+                            <td>{{ log.real_name }}</td>
+                            <td>{{ log.dept_name or '' }}</td>
+                            <td>{{ log.log_type }}</td>
+                            <td>{{ log.category }}</td>
+                            <td class="content-preview" title="{{ log.content }}">{{ log.content }}</td>
+                            <td class="data-value">{{ log.data_value if log.data_value else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">
+                    <h3>未找到符合条件的日志</h3>
+                    <p>请尝试调整查询条件</p>
+                    <a href="{{ url_for('work_log_list') }}" class="back-link">返回日志列表</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+    <script>
+    function updateTime() {
+        var now = new Date();
+        var timeStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+        document.getElementById('current-time').textContent = timeStr;
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+    </script>
+</body>
+</html>

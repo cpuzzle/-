@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}新增工作日志{% endblock %}
+
+{% block styles %}
+<style>
+    .form-container {
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    .form-card {
+        background: white;
+        border-radius: 12px;
+        padding: 35px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .form-header {
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .form-header h1 {
+        color: #333;
+        font-size: 22px;
+        margin-bottom: 8px;
+    }
+
+    .form-header p {
+        color: #888;
+        font-size: 14px;
+    }
+
+    .form-group {
+        margin-bottom: 25px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+        color: #444;
+    }
+
+    .form-group label.required::after {
+        content: " *";
+        color: #dc3545;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e1e5e9;
+        border-radius: 8px;
+        font-size: 16px;
+        font-family: inherit;
+        transition: all 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        border-color: #2c80ff;
+        outline: none;
+        box-shadow: 0 0 0 4px rgba(44, 128, 255, 0.1);
+    }
+
+    .form-group textarea {
+        min-height: 150px;
+        resize: vertical;
+    }
+
+    .form-group select {
+        background: white;
+        cursor: pointer;
+    }
+
+    .form-hint {
+        font-size: 13px;
+        color: #888;
+        margin-top: 6px;
+        font-style: italic;
+    }
+
+    .btn-group {
+        display: flex;
+        gap: 15px;
+        margin-top: 35px;
+        padding-top: 25px;
+        border-top: 1px solid #eee;
+    }
+
+    .btn {
+        padding: 14px 30px;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        text-align: center;
+        flex: 1;
+        transition: all 0.3s;
+    }
+
+    .btn-primary {
+        background: #2c80ff;
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+    }
+
+    .btn-primary:hover {
+        background: #1a5fd8;
+        box-shadow: 0 4px 12px rgba(44, 128, 255, 0.3);
+    }
+
+    .btn-secondary:hover {
+        background: #545b62;
+    }
+
+    .error-message {
+        background: #f8d7da;
+        color: #721c24;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <div class="form-card">
+            <div class="form-header">
+                <h1>✏️ {{ '编辑' if log else '新增' }}工作日志</h1>
+                <p>详细记录您的工作内容，便于统计和汇报</p>
+            </div>
+
+            {% if error %}
+            <div class="error-message">{{ error }}</div>
+            {% endif %}
+
+            <form method="post">
+                {# 日志类型 #}
+                <div class="form-group">
+                    <label>日志类型</label>
+                    <select name="log_type">
+                        <option value="日常工作" {% if log and log.log_type == '日常工作' %}selected{% endif %}>
+                            日常工作
+                        </option>
+                        {% if role == 3 %}
+                        <option value="阶段计划" {% if log and log.log_type == '阶段计划' %}selected{% endif %}>
+                            阶段计划
+                        </option>
+                        <option value="阶段总结" {% if log and log.log_type == '阶段总结' %}selected{% endif %}>
+                            阶段总结
+                        </option>
+                        {% endif %}
+                    </select>
+                    <div class="form-hint">
+                        {% if role == 3 %}
+                        部门负责人可以使用"阶段计划"和"阶段总结"
+                        {% elif role == 4 %}
+                        普通干警请选择"日常工作"
+                        {% endif %}
+                    </div>
+                </div>
+
+                {# 业务类别 #}
+                <div class="form-group">
+                    <label class="required">业务类别</label>
+                    <input type="text" name="category" id="category"
+                           value="{{ log.category if log else '' }}"
+                           placeholder="如：案件审查、调研工作、会议安排等" required>
+                    <div class="form-hint">输入业务类别名称，便于分类统计</div>
+                </div>
+
+                {# 工作内容 #}
+                <div class="form-group">
+                    <label>工作内容</label>
+                    <textarea name="content" placeholder="详细描述工作内容...">{{ log.content if log else '' }}</textarea>
+                    <div class="form-hint">建议详细填写，包含工作进展、遇到的问题等</div>
+                </div>
+
+                {# 数据值 #}
+                <div class="form-group">
+                    <label>数据值（用于统计）</label>
+                    <input type="number" name="data_value" step="0.01"
+                           value="{{ log.data_value if log and log.data_value else '' }}"
+                           placeholder="如：25（案件数、文件数等）">
+                    <div class="form-hint">填写数字，系统会自动按类别累计统计</div>
+                </div>
+
+                {# 工作日期 #}
+                <div class="form-group">
+                    <label class="required">工作日期</label>
+                    <input type="date" name="log_date"
+                           value="{{ log.log_date if log else today }}" required>
+                </div>
+
+                {# 按钮组 #}
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-primary">💾 保存</button>
+                    <a href="{{ url_for('work_log_list') }}" class="btn btn-secondary">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

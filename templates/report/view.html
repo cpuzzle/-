@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>查看汇报状态</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .status-container {
+            background: white;
+            border-radius: 20px;
+            padding: 50px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .chief-info {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-left: 5px solid #2c80ff;
+        }
+
+        .chief-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .chief-title {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .status-display {
+            padding: 50px;
+            border-radius: 15px;
+            margin: 30px 0;
+        }
+
+        .status-free {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            border: 4px solid #28a745;
+        }
+
+        .status-busy {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            border: 4px solid #dc3545;
+        }
+
+        .status-off {
+            background: linear-gradient(135deg, #e9ecef, #dee2e6);
+            border: 4px solid #6c757d;
+        }
+
+        .status-text {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .status-desc {
+            font-size: 18px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        .desc-free { color: #155724; }
+        .desc-busy { color: #721c24; }
+        .desc-off { color: #383d41; }
+
+        .info-text {
+            color: #666;
+            font-size: 14px;
+            margin: 15px 0;
+        }
+
+        .refresh-info {
+            background: #fff9db;
+            border: 2px solid #ffd54f;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .nav-menu {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+
+        .nav-btn {
+            padding: 12px 25px;
+            background: #2c80ff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .nav-btn:hover { background: #1a5fd8; }
+    </style>
+</head>
+<body>
+    <div class="status-container">
+        <div class="header">
+            <h1>👀 检察长忙闲状态</h1>
+            <p>实时查看检察长的可汇报状态</p>
+        </div>
+
+        <div class="chief-info">
+            <div class="chief-name">{{ chief_name }}</div>
+            <div class="chief-title">检察长</div>
+        </div>
+
+        <div class="status-display status-{{ status_class }}">
+            <div class="status-text">{{ status_display }}</div>
+            <div class="status-desc desc-{{ status_class }}">
+                {% if status_display == '空闲' %}
+                🟢 检察长当前有空，可以前往汇报
+                {% elif status_display == '繁忙' %}
+                🔴 检察长当前繁忙，请稍后再试
+                {% else %}
+                ⚫ 检察长当前不在办公时间
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="info-text">
+            <p>🕒 最后更新: {{ last_update }}</p>
+            <p>⏰ 当前时间: {{ now.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+        </div>
+
+        <div class="refresh-info">
+            <p>🔄 状态每30秒自动刷新</p>
+        </div>
+
+        <div class="nav-menu">
+            <a href="{{ url_for('work_log_list') }}" class="nav-btn">📝 工作日志</a>
+            <a href="{{ url_for('change_password') }}" class="nav-btn">🔒 修改密码</a>
+            <a href="{{ url_for('logout') }}" class="nav-btn">🚪 退出</a>
+        </div>
+    </div>
+
+    <script>
+        setTimeout(function() {
+            location.reload();
+        }, 30000);
+    </script>
+</body>
+</html>

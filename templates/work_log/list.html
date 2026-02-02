@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>工作日志列表 - 检察院内部办公平台</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <style>
+    .page-header {
+        background: white;
+        padding: 25px 30px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .page-header h1 {
+        color: #333;
+        font-size: 22px;
+    }
+
+    .action-bar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s;
+    }
+
+    .btn-primary {
+        background: #2c80ff;
+        color: white;
+    }
+
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .table-container {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        background: #f8f9fa;
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+        color: #333;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    td {
+        padding: 15px;
+        border-bottom: 1px solid #e9ecef;
+        vertical-align: top;
+    }
+
+    tr:hover {
+        background: #f8f9fa;
+    }
+
+    .badge {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .badge-info {
+        background: #e3f2fd;
+        color: #1976d2;
+    }
+
+    .badge-success {
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+
+    .badge-warning {
+        background: #fff3e0;
+        color: #f57c00;
+    }
+
+    .content-cell {
+        max-width: 300px;
+    }
+
+    .content-preview {
+        color: #666;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .data-value {
+        font-size: 18px;
+        font-weight: bold;
+        color: #28a745;
+    }
+
+    .action-btns {
+        display: flex;
+        gap: 8px;
+    }
+
+    .action-btns a {
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 13px;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .edit-link {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .delete-link {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .export-section {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-left: 10px;
+        padding-left: 15px;
+        border-left: 2px solid #e0e0e0;
+    }
+
+    .export-select {
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        background: white;
+        cursor: pointer;
+        min-width: 120px;
+    }
+
+    .export-select:focus {
+        outline: none;
+        border-color: #2c80ff;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #888;
+    }
+
+    .empty-state .icon {
+        font-size: 60px;
+        margin-bottom: 20px;
+    }
+    </style>
+</head>
+<body>
+    <header class="main-header">
+        <div class="header-content">
+            <div class="logo">
+                <span class="logo-icon">🏛️</span>
+                <span class="logo-text">检察院内部办公平台</span>
+            </div>
+            <div class="user-info">
+                <span class="user-name">{{ session.real_name }}</span>
+                <span class="user-role">{{ user_role_name }}</span>
+                {% if dept_name %}
+                <span class="user-dept">{{ dept_name }}</span>
+                {% endif %}
+                <span class="current-time" id="current-time">加载中...</span>
+            </div>
+        </div>
+    </header>
+    <nav class="main-nav">
+        <div class="nav-content">
+            <ul class="nav-list">
+                <li><a href="{{ url_for('work_log_list') }}" class="nav-link active">📝 日志列表</a></li>
+                {# 普通干警和部门负责人可以新增日志 #}
+                {% if session.role in [3, 4] %}
+                <li><a href="{{ url_for('add_work_log') }}" class="nav-link">➕ 新增日志</a></li>
+                {% endif %}
+
+                {# 角色特定菜单 #}
+                {% if session.role == 1 %}
+                <li><a href="{{ url_for('report_status') }}" class="nav-link">👑 汇报状态</a></li>
+                {% elif session.role in [2, 3] %}
+                <li><a href="{{ url_for('view_report_status') }}" class="nav-link">👀 查看汇报</a></li>
+                {% endif %}
+
+                {% if session.role == 5 %}
+                <li><a href="{{ url_for('admin_users') }}" class="nav-link">👤 用户管理</a></li>
+                <li><a href="{{ url_for('manage_departments') }}" class="nav-link">🏢 部门管理</a></li>
+                {% endif %}
+
+                <li><a href="{{ url_for('change_password') }}" class="nav-link">🔒 修改密码</a></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-link">🚪 退出</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="main-content">
+        <div class="container">
+            {# 页面头部 #}
+            <div class="page-header">
+                <h1>📋 工作日志</h1>
+                <div class="action-bar">
+                    {# 普通干警和部门负责人可以新增日志 #}
+                    {% if session.role in [3, 4] %}
+                    <a href="{{ url_for('add_work_log') }}" class="btn btn-primary">➕ 新增日志</a>
+                    {% endif %}
+
+                    {# 周期汇总功能 #}
+                    <a href="{{ url_for('work_summary') }}" class="btn btn-info">📊 周期汇总</a>
+
+                    {# 统计功能 #}
+                    <a href="{{ url_for('work_stats') }}" class="btn btn-secondary">📈 数据统计</a>
+
+                    {# 高级查询功能 #}
+                    <a href="{{ url_for('work_logs_advanced') }}" class="btn btn-secondary">🔍 高级查询</a>
+
+                    {# 导出功能 #}
+                    <div class="export-section">
+                        <select id="exportPeriod" class="export-select">
+                            <option value="all">全部时间</option>
+                            <option value="day">今天</option>
+                            <option value="week">本周</option>
+                            <option value="month">本月</option>
+                            <option value="quarter">本季度</option>
+                            <option value="half_year">本半年</option>
+                            <option value="year">本年</option>
+                        </select>
+                        <button type="button" class="btn btn-success" onclick="exportLogs()">📊 导出Excel</button>
+                    </div>
+                </div>
+            </div>
+
+            {# 分管领导部门筛选 #}
+            {% if session.role == 2 and managed_depts_list %}
+            <div style="background: white; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+                <form method="get" style="display: flex; align-items: center; gap: 15px;">
+                    <label style="font-weight: 500;">查看部门：</label>
+                    <select name="dept" style="padding: 8px 15px; border: 1px solid #ddd; border-radius: 6px; min-width: 200px;">
+                        <option value="">全部所管部门</option>
+                        {% for dept in managed_depts_list %}
+                        <option value="{{ dept.id }}" {% if dept_filter == dept.id|string %}selected{% endif %}>{{ dept.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-primary" style="padding: 8px 20px;">筛选</button>
+                    {% if dept_filter %}
+                    <a href="{{ url_for('work_log_list') }}" class="btn btn-secondary" style="padding: 8px 20px;">清除</a>
+                    {% endif %}
+                </form>
+            </div>
+            {% endif %}
+
+            {# 日志表格 #}
+            <div class="table-container">
+                {% if logs %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>填报人</th>
+                            <th>部门</th>
+                            <th>类型</th>
+                            <th>业务类别</th>
+                            <th>工作内容</th>
+                            <th>数据值</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td>{{ log.log_date }}</td>
+                            <td>{{ log.real_name }}</td>
+                            <td>{{ log.dept_name or '-' }}</td>
+                            <td>
+                                <span class="badge badge-info">{{ log.log_type or '日常工作' }}</span>
+                            </td>
+                            <td>{{ log.category }}</td>
+                            <td class="content-cell">
+                                <div class="content-preview">
+                                    {{ log.content or '' }}
+                                </div>
+                            </td>
+                            <td>
+                                {% if log.data_value %}
+                                <span class="data-value">{{ log.data_value }}</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-btns">
+                                    {% if log.user_id == session.user_id or session.role == 1 %}
+                                    <a href="{{ url_for('edit_work_log', log_id=log.id) }}"
+                                       class="edit-link">编辑</a>
+                                    <a href="{{ url_for('delete_work_log', log_id=log.id) }}"
+                                       class="delete-link"
+                                       onclick="return confirm('确定删除这条日志吗？')">删除</a>
+                                    {% else %}
+                                    <span style="color: #ccc;">-</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">
+                    <div class="icon">📝</div>
+                    <h3>暂无工作日志</h3>
+                    <p>开始记录您的第一条工作日志吧！</p>
+                    {% if session.role in [3, 4] %}
+                    <a href="{{ url_for('add_work_log') }}" class="btn btn-primary" style="margin-top: 20px;">
+                        添加第一条日志
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+    <footer class="main-footer">
+        <p>检察院内部办公平台 | 内部使用 | 数据安全</p>
+    </footer>
+    <script>
+    function updateTime() {
+        var now = new Date();
+        var timeStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+        document.getElementById('current-time').textContent = timeStr;
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    function exportLogs() {
+        var period = document.getElementById('exportPeriod').value;
+        var exportUrl = '/work/logs/export?period=' + period;
+        window.location.href = exportUrl;
+        console.log('正在导出日志，时间段：' + period);
+    }
+    </script>
+    <div class="inland-security-footer">
+      <div class="tooltip-container">
+        <div class="trigger-content">
+          <a href="https://www.minimaxi.com/" target="_blank" rel="noreferrer" class="minimax-link">
+            <span>© 2026 MiniMax</span>
+          </a>
+        </div>
+        <div class="tooltip-content">
+          <section class="info-section">
+            <span>上海稀宇科技有限公司</span>
+          </section>
+          <section class="info-section">
+            <a class="beian-link" href="https://www.beian.gov.cn/portal/registerSystemInfo?recordcode=31010402010179" target="_blank" rel="noreferrer">
+              <img alt="hailuo-beian-icon" src="https://cdn.hailuoai.com/hailuo-video-web/public_assets/223037d3-79fd-4db0-a456-749f38a6a14b.png" class="beian-icon">
+              <span class="underline-text">沪公网安备31010402010179号</span>
+            </a>
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" class="underline-text">
+              沪ICP备2023003282号-38
+            </a>
+          </section>
+          <section class="info-section">
+            <span>模型名称：MiniMax</span>
+            <span>备案号：Shanghai-MiniMax-202505230046</span>
+          </section>
+          <section class="info-section">
+            <a href="https://agent.minimaxi.com/doc/zh/terms-of-service.html" target="_blank" rel="noreferrer" class="underline-text">
+              用户协议
+            </a>
+            <a href="https://agent.minimaxi.com/doc/zh/privacy-policy.html" target="_blank" rel="noreferrer" class="underline-text">
+              隐私政策
+            </a>
+          </section>
+        </div>
+      </div>
+    </div>
+</body>
+</html>

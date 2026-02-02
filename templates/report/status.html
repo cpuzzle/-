@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>汇报状态 - 检察院内部办公平台</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .status-container {
+            background: white;
+            border-radius: 20px;
+            padding: 50px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 40px;
+        }
+
+        .current-status {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 40px;
+            margin-bottom: 40px;
+            border: 3px solid #e9ecef;
+        }
+
+        .status-label {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .status-value {
+            font-size: 56px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .status-busy { color: #dc3545; }
+        .status-free { color: #28a745; }
+        .status-off { color: #6c757d; }
+
+        .last-update {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .status-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .status-btn {
+            padding: 25px;
+            border: none;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-busy {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+        }
+
+        .btn-free {
+            background: linear-gradient(135deg, #51cf66, #40c057);
+            color: white;
+        }
+
+        .btn-busy:hover, .btn-free:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .instructions {
+            background: #fff9db;
+            border: 2px solid #ffd54f;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: left;
+            margin-bottom: 30px;
+        }
+
+        .instructions h3 {
+            color: #e65100;
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            color: #5d4037;
+        }
+
+        .nav-menu {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            padding: 12px 25px;
+            background: #2c80ff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .nav-btn:hover {
+            background: #1a5fd8;
+        }
+    </style>
+</head>
+<body>
+    <div class="status-container">
+        <div class="header">
+            <h1>👑 检察长汇报状态</h1>
+            <p>设置您的忙闲状态，方便其他领导安排汇报时间</p>
+        </div>
+
+        <div class="current-status">
+            <div class="status-label">当前状态</div>
+            <div class="status-value status-{{ 'busy' if status.status == '繁忙' else 'free' if status.status == '空闲' else 'off' }}">
+                {{ status.status }}
+            </div>
+            <div class="last-update">
+                最后更新: {{ status.last_update }}
+            </div>
+        </div>
+
+        <form method="post" id="statusForm" style="display: none;">
+            <input type="hidden" name="status" id="statusInput">
+        </form>
+
+        <div class="status-buttons">
+            <button type="button" class="status-btn btn-busy" onclick="setStatus('繁忙')">
+                🔴 繁忙
+            </button>
+            <button type="button" class="status-btn btn-free" onclick="setStatus('空闲')">
+                🟢 空闲
+            </button>
+        </div>
+
+        <div class="instructions">
+            <h3>📋 使用说明</h3>
+            <ul>
+                <li>状态将实时显示给所有副检察长、专职检委和部门负责人</li>
+                <li>系统会在非工作时间自动设为"下班"</li>
+            </ul>
+        </div>
+
+        <div class="nav-menu">
+            <a href="{{ url_for('work_log_list') }}" class="nav-btn">📝 工作日志</a>
+            <a href="{{ url_for('change_password') }}" class="nav-btn">🔒 修改密码</a>
+            <a href="{{ url_for('logout') }}" class="nav-btn">🚪 退出</a>
+        </div>
+    </div>
+
+    <script>
+        function setStatus(status) {
+            if (confirm('确定设置为"' + status + '"吗？')) {
+                document.getElementById('statusInput').value = status;
+                document.getElementById('statusForm').submit();
+            }
+        }
+    </script>
+</body>
+</html>

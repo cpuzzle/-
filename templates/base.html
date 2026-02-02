@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}检察院内部办公平台{% endblock %}</title>
+
+    {# 公共样式 #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+
+    {# 页面特定样式 #}
+    {% block styles %}{% endblock %}
+</head>
+<body>
+    {# 顶部导航栏 #}
+    <header class="main-header">
+        <div class="header-content">
+            <div class="logo">
+                <span class="logo-icon">🏛️</span>
+                <span class="logo-text">检察院内部办公平台</span>
+            </div>
+
+            <div class="user-info">
+                <span class="user-name">{{ session.real_name }}</span>
+                <span class="user-role">{{ user_role_name|default('未知') }}</span>
+                {% if dept_name %}
+                <span class="user-dept">{{ dept_name }}</span>
+                {% endif %}
+                <span class="current-time">{{ now.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+            </div>
+        </div>
+    </header>
+
+    {# 导航菜单 #}
+    {% if session.user_id %}
+    <nav class="main-nav">
+        <div class="nav-content">
+            <ul class="nav-list">
+                {# 日志系统菜单 #}
+                <li><a href="{{ url_for('work_log_list') }}" class="nav-link">📝 日志列表</a></li>
+                <li><a href="{{ url_for('add_work_log') }}" class="nav-link">➕ 新增日志</a></li>
+
+                {# 角色特定菜单 #}
+                {% if session.role == 1 %}
+                <li><a href="{{ url_for('report_status') }}" class="nav-link">👑 汇报状态</a></li>
+                {% elif session.role in [2, 3] %}
+                <li><a href="{{ url_for('view_report_status') }}" class="nav-link">👀 查看汇报</a></li>
+                {% endif %}
+
+                {% if session.role == 5 %}
+                <li><a href="{{ url_for('admin_users') }}" class="nav-link">👤 用户管理</a></li>
+                <li><a href="{{ url_for('manage_departments') }}" class="nav-link">🏢 部门管理</a></li>
+                {% endif %}
+
+                {# 通用菜单 #}
+                <li><a href="{{ url_for('change_password') }}" class="nav-link">🔒 修改密码</a></li>
+                <li><a href="{{ url_for('logout') }}" class="nav-link">🚪 退出</a></li>
+            </ul>
+        </div>
+    </nav>
+    {% endif %}
+
+    {# 主内容区域 #}
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    {# 页脚 #}
+    <footer class="main-footer">
+        <p>检察院内部办公平台 | 内部使用 | 数据安全</p>
+    </footer>
+
+    {# 公共脚本 #}
+    <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+
+    {# 页面特定脚本 #}
+    {% block scripts %}{% endblock %}
+</body>
+</html>
